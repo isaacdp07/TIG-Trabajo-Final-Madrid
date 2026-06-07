@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Proyecto TIG - Madrid centro: movilidad y equipamientos</title>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f5f7fb;
+      color: #1d2433;
+    }
+    #app {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      height: 100%;
+    }
+    #sidebar {
+      background: white;
+      border-right: 1px solid #d9e1ef;
+      padding: 18px 18px 14px 18px;
+      overflow-y: auto;
+      box-sizing: border-box;
+    }
+    h1 {
+      font-size: 22px;
+      margin: 0 0 8px 0;
+      line-height: 1.2;
+    }
+    .subtitle {
+      font-size: 14px;
+      color: #51607a;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: #f8fafc;
+      border: 1px solid #dde6f2;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      color: #33415c;
+      letter-spacing: .02em;
+    }
+    .small {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #40506b;
+    }
+    .layer-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid #ecf0f7;
+      font-size: 14px;
+    }
+    .layer-item:last-child { border-bottom: none; }
+    .swatch {
+      width: 14px; height: 14px; border-radius: 50%;
+      display: inline-block; border: 1px solid rgba(0,0,0,.25);
+      flex-shrink: 0;
+    }
+    .swatch.line {
+      border-radius: 4px;
+      width: 22px;
+      height: 4px;
+      border: none;
+    }
+    label {
+      cursor: pointer;
+      flex: 1;
+    }
+    .pill {
+      display: inline-block;
+      padding: 5px 8px;
+      background: #e8eefb;
+      color: #24438d;
+      border-radius: 999px;
+      font-size: 12px;
+      margin-right: 6px;
+      margin-bottom: 6px;
+    }
+    #map {
+      height: 100%;
+      width: 100%;
+    }
+    .footer {
+      font-size: 12px;
+      color: #617089;
+      line-height: 1.45;
+    }
+    .gm-style-iw-d {
+      overflow: auto !important;
+    }
+    @media (max-width: 900px) {
+      #app {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      #sidebar {
+        border-right: none;
+        border-bottom: 1px solid #d9e1ef;
+        max-height: 42vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <h1>Madrid centro: movilidad ciclista y equipamientos urbanos</h1>
+      <div class="subtitle">Proyecto final de TIG desarrollado con Google Maps Platform</div>
+
+      <div class="card">
+        <div class="section-title">Resumen</div>
+        <div class="small">
+          El visor reúne seis capas temáticas para estudiar, de forma visual, la relación entre
+          movilidad ciclista, equipamientos culturales y espacios urbanos de interés en el centro de Madrid.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Capas del proyecto</div>
+        <div id="layers-container"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Lectura rápida</div>
+        <div class="small">
+          <span class="pill">6 capas</span>
+          <span class="pill">Mapa base Google</span>
+          <span class="pill">Pop-ups informativos</span>
+          <span class="pill">Activación/desactivación de capas</span>
+        </div>
+        <div class="small" style="margin-top:8px;">
+          A simple vista se aprecia una fuerte concentración de museos, bibliotecas y mercados
+          en el eje central de la ciudad, mientras que BiciMAD y los ejes ciclistas ayudan a
+          conectar esos puntos con zonas verdes y nodos de transporte.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Uso</div>
+        <div class="small">
+          Marca o desmarca las capas para comparar patrones espaciales. Al pinchar sobre un
+          elemento se abre una ventana con su nombre y una breve descripción.
+        </div>
+      </div>
+
+      <div class="footer">
+        Proyecto académico para Tecnologías de la Información Geoespacial · UPM 2025-26
+      </div>
+    </aside>
+
+    <main id="map"></main>
+  </div>
+
+  <script>
+    const layerDefinitions = {"bicimad": {"name": "Estaciones BiciMAD", "color": "#1b8a3d", "features": [{"name": "Cibeles", "lat": 40.4193, "lng": -3.6931, "desc": "Nodo central junto al eje Prado-Recoletos."}, {"name": "Atocha", "lat": 40.4078, "lng": -3.6907, "desc": "Conexión con estación ferroviaria y museos."}, {"name": "Puerta del Sol", "lat": 40.4169, "lng": -3.7035, "desc": "Intercambiador peatonal y comercial."}, {"name": "Plaza de España", "lat": 40.4236, "lng": -3.7124, "desc": "Conexión oeste del área de estudio."}, {"name": "Moncloa", "lat": 40.434, "lng": -3.7192, "desc": "Intercambio modal y acceso universitario."}, {"name": "Conde Duque", "lat": 40.4275, "lng": -3.7101, "desc": "Estación próxima a equipamientos culturales."}, {"name": "Lavapiés", "lat": 40.4081, "lng": -3.6992, "desc": "Punto de cobertura en barrio denso."}, {"name": "Retiro - Puerta de Alcalá", "lat": 40.4199, "lng": -3.6887, "desc": "Acceso al parque y al eje cultural."}]}, "museos": {"name": "Museos", "color": "#c62828", "features": [{"name": "Museo del Prado", "lat": 40.4138, "lng": -3.6921, "desc": "Principal museo del eje cultural madrileño."}, {"name": "Museo Reina Sofía", "lat": 40.4087, "lng": -3.6946, "desc": "Equipamiento cultural al sur del eje del arte."}, {"name": "Museo Thyssen-Bornemisza", "lat": 40.416, "lng": -3.694, "desc": "Museo central entre Prado y Cibeles."}, {"name": "Museo Arqueológico Nacional", "lat": 40.4239, "lng": -3.6883, "desc": "Equipamiento cultural en Recoletos-Serrano."}, {"name": "Museo Sorolla", "lat": 40.4345, "lng": -3.6924, "desc": "Punto cultural al norte del ámbito central."}]}, "bibliotecas": {"name": "Bibliotecas", "color": "#1565c0", "features": [{"name": "Biblioteca Nacional de España", "lat": 40.423, "lng": -3.6905, "desc": "Biblioteca de referencia a escala nacional."}, {"name": "Biblioteca Iván de Vargas", "lat": 40.4144, "lng": -3.7076, "desc": "Biblioteca municipal en el entorno histórico."}, {"name": "Biblioteca Pública Eugenio Trías", "lat": 40.415, "lng": -3.6838, "desc": "Biblioteca dentro del parque del Retiro."}, {"name": "Biblioteca Mario Vargas Llosa", "lat": 40.4349, "lng": -3.7052, "desc": "Biblioteca pública en la zona norte del centro."}, {"name": "Biblioteca Histórica Municipal", "lat": 40.425, "lng": -3.7104, "desc": "Equipamiento patrimonial en Conde Duque."}]}, "mercados": {"name": "Mercados", "color": "#ef6c00", "features": [{"name": "Mercado de San Miguel", "lat": 40.4154, "lng": -3.7094, "desc": "Mercado emblemático en el centro histórico."}, {"name": "Mercado de San Antón", "lat": 40.422, "lng": -3.6979, "desc": "Mercado urbano en Chueca-Justicia."}, {"name": "Mercado de Barceló", "lat": 40.4267, "lng": -3.7001, "desc": "Mercado de proximidad con buena accesibilidad."}, {"name": "Mercado de la Paz", "lat": 40.4268, "lng": -3.6857, "desc": "Mercado tradicional en el barrio de Salamanca."}, {"name": "Mercado de San Fernando", "lat": 40.4058, "lng": -3.7022, "desc": "Mercado de barrio en Lavapiés."}]}, "parques": {"name": "Parques urbanos", "color": "#2e7d32", "features": [{"name": "Parque del Retiro", "lat": 40.4153, "lng": -3.6844, "desc": "Principal zona verde del ámbito de estudio."}, {"name": "Madrid Río - Matadero", "lat": 40.3926, "lng": -3.698, "desc": "Corredor verde asociado a movilidad peatonal y ciclista."}, {"name": "Parque del Oeste", "lat": 40.429, "lng": -3.7227, "desc": "Gran zona verde en el sector occidental."}, {"name": "Jardines del Templo de Debod", "lat": 40.424, "lng": -3.7177, "desc": "Espacio verde y patrimonial."}, {"name": "Casa de Campo (acceso sur)", "lat": 40.4178, "lng": -3.7536, "desc": "Gran parque metropolitano conectado con itinerarios ciclistas."}]}, "ejes": {"name": "Ejes ciclistas de referencia", "color": "#8e24aa", "features": [{"name": "Paseo del Prado - Recoletos", "coords": [{"lat": 40.407, "lng": -3.692}, {"lat": 40.4105, "lng": -3.6922}, {"lat": 40.4148, "lng": -3.6928}, {"lat": 40.4192, "lng": -3.6919}, {"lat": 40.4246, "lng": -3.6909}, {"lat": 40.4305, "lng": -3.6898}], "desc": "Eje norte-sur que conecta Atocha, museos y Recoletos."}, {"name": "Gran Vía - Alcalá", "coords": [{"lat": 40.4207, "lng": -3.7083}, {"lat": 40.4202, "lng": -3.7052}, {"lat": 40.4196, "lng": -3.7011}, {"lat": 40.4188, "lng": -3.6971}, {"lat": 40.4187, "lng": -3.6925}], "desc": "Tramo central de conexión este-oeste en el corazón urbano."}, {"name": "Madrid Río", "coords": [{"lat": 40.4005, "lng": -3.7155}, {"lat": 40.397, "lng": -3.7088}, {"lat": 40.394, "lng": -3.7028}, {"lat": 40.391, "lng": -3.6975}, {"lat": 40.3885, "lng": -3.693}], "desc": "Corredor verde asociado a movilidad no motorizada."}]}};
+
+    let map;
+    let infoWindow;
+    const renderedLayers = {};
+
+    function createPointMarker(feature, color, titlePrefix) {
+      const marker = new google.maps.Marker({
+        position: { lat: feature.lat, lng: feature.lng },
+        map,
+        title: feature.name,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          fillColor: color,
+          fillOpacity: 0.95,
+          strokeColor: "#1a1a1a",
+          strokeWeight: 1,
+          scale: 7
+        }
+      });
+
+      marker.addListener("click", () => {
+        infoWindow.setContent(`
+          <div style="max-width:240px">
+            <div style="font-weight:700; margin-bottom:6px;">${feature.name}</div>
+            <div style="font-size:13px; color:#41516b;"><strong>${titlePrefix}.</strong> ${feature.desc}</div>
+          </div>
+        `);
+        infoWindow.open(map, marker);
+      });
+      return marker;
+    }
+
+    function createLine(feature, color) {
+      const line = new google.maps.Polyline({
+        path: feature.coords,
+        geodesic: true,
+        strokeColor: color,
+        strokeOpacity: 0.9,
+        strokeWeight: 4,
+        map
+      });
+
+      line.addListener("click", (event) => {
+        infoWindow.setPosition(event.latLng);
+        infoWindow.setContent(`
+          <div style="max-width:260px">
+            <div style="font-weight:700; margin-bottom:6px;">${feature.name}</div>
+            <div style="font-size:13px; color:#41516b;">${feature.desc}</div>
+          </div>
+        `);
+        infoWindow.open(map);
+      });
+      return line;
+    }
+
+    function renderAllLayers() {
+      Object.keys(layerDefinitions).forEach((key) => {
+        const layer = layerDefinitions[key];
+        renderedLayers[key] = [];
+        if (key === "ejes") {
+          layer.features.forEach((feature) => {
+            renderedLayers[key].push(createLine(feature, layer.color));
+          });
+        } else {
+          layer.features.forEach((feature) => {
+            renderedLayers[key].push(createPointMarker(feature, layer.color, layer.name));
+          });
+        }
+      });
+    }
+
+    function setLayerVisibility(key, visible) {
+      const items = renderedLayers[key] || [];
+      items.forEach((item) => {
+        if (typeof item.setMap === "function") {
+          item.setMap(visible ? map : null);
+        }
+      });
+    }
+
+    function buildSidebarControls() {
+      const container = document.getElementById("layers-container");
+      Object.entries(layerDefinitions).forEach(([key, layer]) => {
+        const item = document.createElement("div");
+        item.className = "layer-item";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = true;
+        checkbox.id = `chk-${key}`;
+        checkbox.addEventListener("change", () => setLayerVisibility(key, checkbox.checked));
+
+        const swatch = document.createElement("span");
+        swatch.className = key === "ejes" ? "swatch line" : "swatch";
+        swatch.style.background = layer.color;
+
+        const label = document.createElement("label");
+        label.htmlFor = checkbox.id;
+        label.textContent = layer.name;
+
+        item.appendChild(checkbox);
+        item.appendChild(swatch);
+        item.appendChild(label);
+        container.appendChild(item);
+      });
+    }
+
+    function initMap() {
+      map = new google.maps.Map(document.getElementById("map"), {
+        center: { lat: 40.4184, lng: -3.6995 },
+        zoom: 13,
+        mapTypeControl: true,
+        streetViewControl: false,
+        fullscreenControl: true,
+        styles: [
+          { featureType: "poi.business", stylers: [{ visibility: "off" }] },
+          { featureType: "transit.station.bus", stylers: [{ visibility: "off" }] }
+        ]
+      });
+
+      infoWindow = new google.maps.InfoWindow();
+      renderAllLayers();
+      buildSidebarControls();
+    }
+  </script>
+
+  <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDNeTZ6rsGdTUQsJgUEZWHvDIO6W1rK2Po&callback=initMap"></script>
+</body>
+</html>
